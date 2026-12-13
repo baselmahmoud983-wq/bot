@@ -1,0 +1,37 @@
+import os
+import threading
+from flask import Flask
+import telebot
+import requests
+
+TOKEN = os.environ.get("BOT_TOKEN")
+bot = telebot.TeleBot(TOKEN)
+app = Flask(__name__)
+
+@app.route("/")
+def home():
+    return "البوت شغال"
+
+@bot.message_handler(commands=["start"])
+def start(message):
+    bot.reply_to(message, "مرحبا بك في كلان انتفاضة - ابعت ال ID بتاعك في اللعبة")
+
+@bot.message_handler(func=lambda m: True)
+def check_id(message):
+    player_id = message.text.strip()
+    try:
+        url = f"https://api.ff-community.com/api/v1/player?uid={player_id}"
+        r = requests.get(url, timeout=10).json()
+        name = r.get("name", "غير معروف")
+        level = r.get("level", "غير معروف")
+        bot.reply_to(message, f"الاسم: {name} - الليفل: {level}")
+    except:
+        bot.reply_to(message, "ال ID مش صح، جرب تاني")
+
+def run_bot():
+    bot.infinity_polling()
+
+threading.Thread(target=run_bot).start()
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=10000)
